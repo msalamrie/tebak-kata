@@ -1,0 +1,63 @@
+import { db, F, bersih, $ } from './fb.js';
+let uid, aku, pid, p, isi, pilih = -1;
+const info = (t) => { $('#info').textContent = t; };
+const sel = (k) => Array.from({ length: k.len }, (_, i) => `${k.x + (k.d ? 0 : i)},${k.y + (k.d ? i : 0)}`);
+
+export async function bukaTts(id, ambilAku) {
+  uid = id; aku = ambilAku; pilih = -1;
+  $('#petak').replaceChildren(); $('#soalTts').textContent = 'Memuat…';
+  try {
+    const d = (await F.getDocs(F.query(F.collection(db, 'tts'), F.orderBy('dibuat', 'desc'), F.limit(1)))).docs[0];
+    if (!d) { $('#soalTts').textContent = 'TTS belum tersedia. Coba lagi nanti.'; return; }
+    pid = d.id; p = d.data(); isi = {};
+    (await F.getDocs(F.collection(db, 'ttsjawab', uid, 'kata'))).forEach((j) => {
+      const [t, n] = j.id.split('_');
+      if (t === pid) isi[n] = j.data().teks;
+    });
+    gambar();
+  } catch (e) { info('Gagal memuat: ' + e.code); }
+}
+function gambar() {
+  const huruf = {}, nomor = {};
+  p.kata.forEach((k, n) => {
+    nomor[`${k.x},${k.y}`] = k.no;
+    sel(k).forEach((s, i) => { huruf[s] = isi[n]?.[i] || huruf[s] || ''; });
+  });
+  const aktif = pilih < 0 ? [] : sel(p.kata[pilih]);
+  const petak = $('#petak');
+  petak.style.gridTemplateColumns = `repeat(${p.w},1fr)`;
+  petak.style.maxWidth = `${p.w * 44}px`;
+  const kotak = [];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const s = `${x},${y}`, ada = s in huruf;
+    const b = document.createElement(ada ? 'button' : 'span');
+    if (ada) {
+      b.type = 'button'; b.className = aktif.includes(s) ? 'aktif' : '';
+      b.textContent = huruf[s];
+      if (nomor[s]) b.dataset.no = nomor[s];
+      b.onclick = () => {
+        const cocok = p.kata.map((k, n) => n).filter((n) => sel(p.kata[n]).includes(s));
+        pilih = cocok[(cocok.indexOf(pilih) + 1) % cocok.length];
+        info(''); gambar(); $('#teksTts').value = ''; $('#teksTts').focus();
+      };
+    }
+    kotak.push(b);
+  }
+  petak.replaceChildren(...kotak);
+  const k = p.kata[pilih];
+  const selesai = Object.keys(isi).length === p.kata.length;
+  $('#soalTts').textContent = selesai ? 'TTS selesai! Yang baru akan segera dibuat.'
+    : k ? `${k.no} ${k.d ? 'menurun' : 'mendatar'} (${k.len} huruf): ${k.tanya}` : 'Ketuk kotak untuk melihat soal';
+  $('#tebakTts').hidden = !k || pilih in isi;
+}
+$('#tebakTts').onsubmit = async (e) => {
+  e.preventDefault();
+  const n = pilih, teks = bersih($('#teksTts').value), a = aku();
+  if (teks.length !== p.kata[n].len) return info(`Jawaban harus ${p.kata[n].len} huruf`);
+  const h = Number(new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10).replaceAll('-', ''));
+  const id = `${pid}_${n}`, b = F.writeBatch(db);
+  b.set(F.doc(db, 'ttsjawab', uid, 'kata', id), { teks });
+  b.update(F.doc(db, 'users', uid), { tts: id, poin: a.poin + 10, benar: a.benar + 1, hari: h, poinHari: a.hari === h ? a.poinHari + 10 : 10 });
+  try { await b.commit(); isi[n] = teks; info('Benar! +10'); navigator.vibrate?.(120); gambar(); }
+  catch { info('Salah, coba lagi'); }
+};

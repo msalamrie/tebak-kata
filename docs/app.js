@@ -1,4 +1,5 @@
 import { auth, db, A, F, email, bersih, $ } from './fb.js';
+import { bukaTts } from './tts.js';
 let uid, aku, layar = 'menu', daftarSoal = [], soal, batas = 0, terakhir, nomor = 0, fokus = true, stop;
 const atur = { suara: true, getar: true };
 try { Object.assign(atur, JSON.parse(localStorage.getItem('atur'))); } catch {}
@@ -35,6 +36,7 @@ function tampil(l) {
   document.querySelectorAll('[data-l]').forEach((e) => { e.hidden = !aku || e.dataset.l !== l; });
   soal = null; // keluar dari soal = hangus
   if (l === 'main') baru();
+  if (l === 'tts') bukaTts(uid, () => aku);
   if (l === 'papan') papan();
   if (l === 'keluar') window.close();
 }

@@ -65,24 +65,31 @@ for (const d of semua.slice(0, Math.max(0, semua.length - MAKS))) {
   await b.commit();
 }
 
-// TTS baru kalau belum ada, atau sudah ada pemain yang menamatkan yang terbaru
+// jaga agar tiap pemain selalu punya STOK_TTS teka-teki yang belum tamat
 async function buatTts() {
-  const akhir = (await db.collection('tts').orderBy('dibuat', 'desc').limit(1).get()).docs[0];
-  if (akhir) {
-    let tamat = false;
-    for (const u of (await db.collection('users').select().get()).docs) {
-      const j = (await db.collection(`ttsjawab/${u.id}/kata`).select().get()).docs;
-      if (j.filter((d) => d.id.startsWith(akhir.id + '_')).length >= akhir.data().kata.length) tamat = true;
-    }
-    if (!tamat) return;
+  const STOK_TTS = 5;
+  const ada = (await db.collection('tts').get()).docs;
+  let sisa = ada.length;
+  for (const u of (await db.collection('users').select().get()).docs) {
+    const j = (await db.collection(`ttsjawab/${u.id}/kata`).select().get()).docs;
+    const belum = ada.filter((t) => j.filter((d) => d.id.startsWith(t.id + '_')).length < t.data().kata.length).length;
+    sisa = Math.min(sisa, belum);
   }
+  const terpakai = new Set((await db.collection('kunciTts').get()).docs.map((d) => d.data().jawaban));
+  for (let i = sisa; i < STOK_TTS; i++) await satuTts(terpakai);
+}
+
+async function satuTts(terpakai) {
   const kunci = new Map((await db.collection('kunci').get()).docs.map((d) => [d.id, d.data().jawaban]));
   const bank = (await db.collection('soal').get()).docs
     .map((d) => ({ kata: kunci.get(d.id), tanya: d.data().tanya }))
     .filter((s) => s.kata && s.kata.length >= 3 && s.kata.length <= 10);
+  // utamakan kata yang belum pernah masuk TTS
+  const segar = bank.filter((s) => !terpakai.has(s.kata));
+  const pakai = segar.length >= 25 ? segar : bank;
   let hasil = [];
   for (let i = 0; i < 200 && hasil.length < 8; i++) {
-    const coba = susun([...bank].sort(() => Math.random() - 0.5));
+    const coba = susun([...pakai].sort(() => Math.random() - 0.5));
     if (coba.length > hasil.length) hasil = coba;
   }
   if (hasil.length < 4) return console.log('Kata belum cukup untuk TTS');
@@ -99,6 +106,7 @@ async function buatTts() {
   });
   b.set(ref, { kata, dibuat: Date.now(), w: Math.max(...hasil.map((k) => k.x + (k.d ? 1 : k.kata.length))), h: Math.max(...hasil.map((k) => k.y + (k.d ? k.kata.length : 1))) });
   await b.commit();
+  hasil.forEach((k) => terpakai.add(k.kata));
   console.log(`TTS baru: ${kata.length} kata`);
 }
 

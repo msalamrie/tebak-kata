@@ -5,6 +5,31 @@ try { Object.assign(atur, JSON.parse(localStorage.getItem('atur'))); } catch {}
 const info = (t) => { $('#info').textContent = t; };
 const hariIni = () => Number(new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10).replaceAll('-', ''));
 
+let gambar = '';
+function ubin(teks) {
+  if (teks === gambar && $('#pola').childElementCount) return;
+  const lama = gambar; gambar = teks;
+  const kata = teks.split(' '), panjang = Math.max(...kata.map((k) => k.length));
+  $('#pola').style.setProperty('--l', `min(44px, ${Math.floor(82 / Math.max(panjang, 1))}vw)`);
+  let n = 0;
+  $('#pola').replaceChildren(...kata.map((k) => {
+    const baris = Object.assign(document.createElement('div'), { className: 'kata' });
+    for (const h of k) {
+      const baru = h !== '_' && lama[n] === '_';
+      baris.append(Object.assign(document.createElement('span'), { className: baru ? 'ubin isi' : 'ubin', textContent: h === '_' ? '' : h }));
+      n++;
+    }
+    n++;
+    return baris;
+  }));
+}
+function konfeti() {
+  for (let i = 0; i < 40; i++) {
+    const k = Object.assign(document.createElement('i'), { className: 'konfeti' });
+    k.style.cssText = `left:${Math.random() * 100}%;background:hsl(${Math.random() * 360} 90% 60%);animation-delay:${Math.random() * 0.4}s`;
+    document.body.append(k); setTimeout(() => k.remove(), 2200);
+  }
+}
 function tampil(l) {
   layar = l; info('');
   document.querySelectorAll('[data-l]').forEach((e) => { e.hidden = !aku || e.dataset.l !== l; });
@@ -14,7 +39,7 @@ function tampil(l) {
   if (l === 'keluar') window.close();
 }
 async function baru() {
-  soal = null; $('#tanya').textContent = 'Memuat soal…'; $('#pola').textContent = ''; $('#waktu').textContent = '';
+  soal = null; $('#tanya').textContent = 'Memuat soal…'; $('#pola').replaceChildren(); gambar = ''; $('#waktu b').style.width = '100%';
   const no = ++nomor;
   try {
     if (!daftarSoal.length) daftarSoal = (await F.getDocs(F.collection(db, 'soal'))).docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -34,9 +59,10 @@ setInterval(() => {
   if (!soal) return;
   const sisa = Math.ceil((batas - Date.now()) / 1000);
   if (sisa <= 0) { info('Waktu habis'); return baru(); }
-  $('#waktu').textContent = sisa;
+  $('#waktu b').style.width = `${(sisa / 45) * 100}%`;
+  $('#waktu b').classList.toggle('gawat', sisa <= 10);
   const buka = soal.buka.slice(0, Math.floor((45 - sisa) / 10));
-  $('#pola').textContent = [...soal.pola].map((c, i) => buka.find((b) => b.i === i)?.h ?? c).join('');
+  ubin([...soal.pola].map((c, i) => buka.find((b) => b.i === i)?.h ?? c).join(''));
 }, 250);
 
 function bunyi(f) {
@@ -57,7 +83,10 @@ $('#tebak').onsubmit = async (e) => {
     await b.commit();
     $('#teks').value = ''; bunyi(880); if (atur.getar) navigator.vibrate?.(120);
     if (soal !== s) return;
-    soal = null; $('#pola').textContent = teks;
+    soal = null;
+    let i = 0;
+    ubin(s.pola.replace(/_/g, () => teks[i++] ?? ''));
+    konfeti();
     info(`Benar! +${p}`);
     setTimeout(() => { if (layar === 'main' && !soal) { info(''); baru(); } }, 2000);
   } catch { info(aku.blokir ? 'Akun diblokir' : 'Salah, coba lagi'); bunyi(220); }

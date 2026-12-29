@@ -4,16 +4,18 @@ const info = (t) => { $('#info').textContent = t; };
 const sel = (k) => Array.from({ length: k.len }, (_, i) => `${k.x + (k.d ? 0 : i)},${k.y + (k.d ? i : 0)}`);
 
 export async function bukaTts(id, ambilAku) {
-  uid = id; aku = ambilAku; pilih = -1;
+  uid = id; aku = ambilAku; pilih = -1; info('');
+  $('#lanjutTts').hidden = true; $('#tebakTts').hidden = true;
   $('#petak').replaceChildren(); $('#soalTts').textContent = 'Memuat…';
   try {
-    const d = (await F.getDocs(F.query(F.collection(db, 'tts'), F.orderBy('dibuat', 'desc'), F.limit(1)))).docs[0];
-    if (!d) { $('#soalTts').textContent = 'TTS belum tersedia. Coba lagi nanti.'; return; }
+    const semua = (await F.getDocs(F.query(F.collection(db, 'tts'), F.orderBy('dibuat', 'desc'), F.limit(30)))).docs.reverse();
+    if (!semua.length) { $('#soalTts').textContent = 'TTS belum tersedia. Coba lagi nanti.'; return; }
+    const jawab = (await F.getDocs(F.collection(db, 'ttsjawab', uid, 'kata'))).docs;
+    const milik = (t) => jawab.filter((x) => x.id.startsWith(t + '_'));
+    // TTS tertua yang belum tamat; kalau semua tamat, tampilkan yang terakhir
+    const d = semua.find((t) => milik(t.id).length < t.data().kata.length) || semua.at(-1);
     pid = d.id; p = d.data(); isi = {};
-    (await F.getDocs(F.collection(db, 'ttsjawab', uid, 'kata'))).forEach((j) => {
-      const [t, n] = j.id.split('_');
-      if (t === pid) isi[n] = j.data().teks;
-    });
+    milik(pid).forEach((x) => { isi[x.id.split('_')[1]] = x.data().teks; });
     gambar();
   } catch (e) { info('Gagal memuat: ' + e.code); }
 }
@@ -46,10 +48,16 @@ function gambar() {
   petak.replaceChildren(...kotak);
   const k = p.kata[pilih];
   const selesai = Object.keys(isi).length === p.kata.length;
-  $('#soalTts').textContent = selesai ? 'TTS selesai! Yang baru akan segera dibuat.'
+  $('#soalTts').textContent = selesai ? 'TTS selesai!'
     : k ? `${k.no} ${k.d ? 'menurun' : 'mendatar'} (${k.len} huruf): ${k.tanya}` : 'Ketuk kotak untuk melihat soal';
   $('#tebakTts').hidden = !k || pilih in isi;
+  $('#lanjutTts').hidden = !selesai;
 }
+$('#lanjutTts').onclick = async () => {
+  const lama = pid;
+  await bukaTts(uid, aku);
+  if (pid === lama) info('TTS berikutnya sedang dibuat. Coba lagi nanti.');
+};
 $('#tebakTts').onsubmit = async (e) => {
   e.preventDefault();
   const n = pilih, teks = bersih($('#teksTts').value), a = aku();

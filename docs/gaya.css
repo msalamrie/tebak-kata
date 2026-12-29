@@ -36,3 +36,10 @@ i{font-style:normal}
 @keyframes balik{from{transform:rotateX(90deg)}}
 @keyframes jatuh{to{transform:translateY(105vh) rotate(600deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.konfeti{display:none}}
+button[data-ke=pilih],button[data-ke=tts]{background:#2fb344;font-size:28px;padding:18px}button[data-ke=tts]{background:#8b5cf6}
+#petak{display:grid;gap:3px;margin:0 auto;width:100%}
+#petak>*{aspect-ratio:1;min-width:0}
+#petak button{position:relative;padding:0;margin:0;border-radius:5px;background:#fff3d1;color:#3a2506;box-shadow:0 2px 0 #d99a2b;text-shadow:none;font-size:clamp(14px,5vw,24px)}
+#petak button.aktif{background:#ffd23f}
+#petak button[data-no]::before{content:attr(data-no);position:absolute;top:0;left:2px;font:800 9px Nunito,sans-serif}
+#soalTts{margin:0;font-weight:800}#teksTts{text-align:center;text-transform:uppercase}

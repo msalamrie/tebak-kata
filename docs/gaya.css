@@ -1,0 +1,8 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,sans-serif;background:#1b1446;color:#fff;text-align:center}
+main{max-width:480px;margin:auto;padding:20px}
+section,form{display:flex;flex-direction:column;gap:10px}
+input,button,select,textarea{font:inherit;padding:12px;border-radius:10px;border:0}
+button{background:#ffd54a;color:#1b1446;font-weight:700}
+h1,h2,#pola{color:#ffd54a}#pola{font-size:28px;letter-spacing:4px;word-break:break-word}
+#daftar{text-align:left}a{color:#ffd54a}

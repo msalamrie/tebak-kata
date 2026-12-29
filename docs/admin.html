@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Tebak Kata</title><link rel="stylesheet" href="gaya.css"></head><body><main>
+<p id="info"></p>
+<form id="masuk"><h2>Admin</h2><input id="nama" placeholder="Nama akun admin" required><input id="sandi" type="password" placeholder="Kata sandi" required><button>Masuk</button></form>
+<section id="panel" hidden>
+<p id="ringkas"></p>
+<h2>Soal</h2><label>Impor file JSON <input type="file" id="berkas" accept=".json"></label>
+<input id="key" type="password" placeholder="API key Gemini"><input id="model" value="gemini-3.5-flash-lite"><input id="tema" value="Hewan"><button id="buat">Buat 20 soal</button>
+<h2>Pemain</h2><ol id="daftar"></ol></section>
+</main><script type="module">
+import { auth, db, A, F, email, bersih, $ } from './fb.js';
+const info = (t) => { $('#info').textContent = t; };
+$('#masuk').onsubmit = async (e) => { e.preventDefault(); try { await A.signInWithEmailAndPassword(auth, email($('#nama').value), $('#sandi').value); } catch { info('Gagal masuk'); } };
+async function muat() {
+  const n = (await F.getCountFromServer(F.collection(db, 'soal'))).data().count;
+  const p = (await F.getDocs(F.query(F.collection(db, 'users'), F.orderBy('poin', 'desc'), F.limit(300)))).docs;
+  $('#ringkas').textContent = `${n} soal, ${p.length} pemain`;
+  $('#daftar').replaceChildren(...p.map((d) => {
+    const u = d.data(), li = document.createElement('li'), b = document.createElement('button');
+    li.textContent = `${u.nama}: ${u.poin} `;
+    b.textContent = u.blokir ? 'Buka blokir' : 'Blokir';
+    b.onclick = async () => { await F.updateDoc(d.ref, { blokir: !u.blokir }); muat(); };
+    li.append(b); return li;
+  }));
+}
+A.onAuthStateChanged(auth, async (u) => {
+  if (!u) return;
+  if (!(await F.getDoc(F.doc(db, 'admin', u.uid))).exists()) return info('Bukan admin. UID kamu: ' + u.uid);
+  $('#masuk').hidden = true; $('#panel').hidden = false; info(''); muat();
+});
+async function simpan(list) {
+  let n = 0;
+  for (const s of list) {
+    const jawaban = bersih(String(s.jawaban || ''));
+    if (!s.soal || jawaban.length < 3 || !['mudah', 'sedang', 'sulit'].includes(s.tingkat)) continue;
+    const asli = String(s.jawaban).toUpperCase().trim();
+    const huruf = [...asli].map((h, i) => ({ i, h })).filter((x) => /[A-Z0-9]/.test(x.h)).sort(() => Math.random() - 0.5);
+    const id = F.doc(F.collection(db, 'soal')).id, b = F.writeBatch(db);
+    b.set(F.doc(db, 'soal', id), { tema: s.tema || 'Umum', tingkat: s.tingkat, tanya: s.soal, pola: asli.replace(/[A-Z0-9]/g, '_'), buka: huruf.slice(0, Math.min(4, huruf.length - 1)) });
+    b.set(F.doc(db, 'kunci', id), { jawaban });
+    await b.commit(); n++;
+  }
+  info(`${n} soal disimpan`); muat();
+}
+$('#berkas').onchange = async (e) => { try { await simpan(JSON.parse(await e.target.files[0].text())); } catch (x) { info('Gagal: ' + x.message); } };
+$('#buat').onclick = async () => {
+  info('Membuat soal…');
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$('#model').value}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': $('#key').value },
+      body: JSON.stringify({ contents: [{ parts: [{ text: `Buat 20 soal tebak kata bahasa Indonesia bertema ${$('#tema').value}. Balas array JSON: {"tema","soal","jawaban","tingkat":"mudah|sedang|sulit"}.` }] }], generationConfig: { responseMimeType: 'application/json' } }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error?.message);
+    await simpan(JSON.parse(j.candidates[0].content.parts[0].text));
+  } catch (x) { info('Gagal: ' + x.message); }
+};
+</script></body></html>

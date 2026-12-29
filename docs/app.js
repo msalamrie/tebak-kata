@@ -42,13 +42,17 @@ async function baru() {
   soal = null; $('#tanya').textContent = 'Memuat soal…'; $('#pola').replaceChildren(); gambar = ''; $('#waktu b').style.width = '100%';
   const no = ++nomor;
   try {
-    if (!daftarSoal.length) daftarSoal = (await F.getDocs(F.collection(db, 'soal'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+    const dilihat = new Set((await F.getDoc(F.doc(db, 'sudah', uid))).data()?.ids || []);
+    // ambil ulang daftar kalau stok yang belum dimainkan menipis, supaya soal baru terbaca
+    if (daftarSoal.filter((s) => !dilihat.has(s.id)).length < 5) daftarSoal = (await F.getDocs(F.collection(db, 'soal'))).docs.map((d) => ({ id: d.id, ...d.data() }));
     const sebelum = terakhir ?? (await F.getDoc(F.doc(db, 'main', uid))).data()?.soal;
-    const pilihan = daftarSoal.filter((s) => s.id !== sebelum);
+    let pilihan = daftarSoal.filter((s) => s.id !== sebelum && !dilihat.has(s.id));
+    if (!pilihan.length) pilihan = daftarSoal.filter((s) => s.id !== sebelum); // soal baru belum jadi: pakai ulang
     if (!pilihan.length) { $('#tanya').textContent = 'Belum ada soal. Admin perlu menambahkan.'; return; }
     const s = pilihan[Math.floor(Math.random() * pilihan.length)];
     await F.setDoc(F.doc(db, 'main', uid), { soal: s.id, mulai: F.serverTimestamp(), dijawab: false });
     terakhir = s.id;
+    await F.setDoc(F.doc(db, 'sudah', uid), { ids: F.arrayUnion(s.id) }, { merge: true });
     if (no !== nomor || layar !== 'main' || !fokus) return;
     soal = s; batas = Date.now() + 45000;
     $('#meta').textContent = `${s.tema} · ${s.tingkat}`;

@@ -1,8 +1,38 @@
+@import url('https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap');
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font-family:system-ui,sans-serif;background:#1b1446;color:#fff;text-align:center}
-main{max-width:480px;margin:auto;padding:20px}
-section,form{display:flex;flex-direction:column;gap:10px}
-input,button,select,textarea{font:inherit;padding:12px;border-radius:10px;border:0}
-button{background:#ffd54a;color:#1b1446;font-weight:700}
-h1,h2,#pola{color:#ffd54a}#pola{font-size:28px;letter-spacing:4px;word-break:break-word}
-#daftar{text-align:left}a{color:#ffd54a}
+body{margin:0;min-height:100vh;font-family:Nunito,system-ui,sans-serif;font-weight:600;color:#fff;text-align:center;background:#1746a2 linear-gradient(#ffffff0d 2px,transparent 2px) 0 0/44px 44px;background-image:linear-gradient(#ffffff0d 2px,transparent 2px),linear-gradient(90deg,#ffffff0d 2px,transparent 2px)}
+main{max-width:440px;margin:auto;padding:24px 20px}
+section,form{display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;margin:8px 0;text-shadow:0 4px 0 #0b2660}h2{font-size:34px;color:#ffd23f}
+input,button,select{font:inherit;padding:14px;border-radius:14px;border:0}
+input,select{background:#fff;color:#14244d;box-shadow:inset 0 4px 0 #0002}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+button{font-family:'Lilita One',Nunito,sans-serif;font-size:20px;color:#fff;background:#2f7cf6;box-shadow:0 6px 0 #0b2660;text-shadow:0 2px 0 #0004;margin-bottom:6px;cursor:pointer}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 #0b2660}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+button[value=masuk],button[data-ke=main],#tebak button{background:#2fb344}
+button[data-ke=main]{font-size:30px;padding:18px}
+button[data-ke=papan]{background:#f08c00}button[data-ke=keluar],#logout{background:#e5484d}
+.logo{display:flex;flex-direction:column;gap:8px;align-items:center;margin:10px 0 18px}
+.logo span,.kata{display:flex;gap:5px;justify-content:center}
+i{font-style:normal}
+.logo i,.ubin{display:grid;place-items:center;background:#fff3d1;color:#3a2506;border-radius:10px;font-family:'Lilita One',Nunito,sans-serif;box-shadow:0 6px 0 #d99a2b,0 9px 10px #0005;text-shadow:none}
+.logo i{width:52px;height:56px;font-size:34px}.logo span+span i{background:#ffd23f}
+.logo i:nth-child(odd){rotate:-5deg}.logo i:nth-child(even){rotate:4deg}
+#halo{background:#0b2660;border-radius:30px;padding:10px;margin:0}
+#waktu{height:16px;background:#0b2660;border-radius:10px;overflow:hidden}
+#waktu b{display:block;height:100%;background:#2fb344;transition:width .25s linear}#waktu b.gawat{background:#e5484d}
+.kartu{background:#fff;color:#14244d;border-radius:22px;padding:18px;box-shadow:0 8px 0 #0b2660}
+#meta{margin:0;color:#2f7cf6;font-weight:800}#tanya{font-size:22px;font-weight:800;margin:10px 0 0;line-height:1.35}
+#pola{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 22px;margin:12px 0}
+.ubin{width:var(--l);height:calc(var(--l)*1.15);font-size:calc(var(--l)*.65)}
+.ubin.isi{animation:balik .35s}
+#teks{text-align:center;font-size:24px;font-weight:800;text-transform:uppercase}
+#info{min-height:26px;font-size:20px;font-weight:800;color:#ffd23f;margin:4px 0}
+#daftar{list-style:none;padding:0;text-align:left;counter-reset:n}
+#daftar li{counter-increment:n;background:#fff;color:#14244d;border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 4px 0 #0b2660}
+#daftar li::before{content:counter(n) ". "}#daftar li:nth-child(1){background:#ffd23f}#daftar li:nth-child(2){background:#dfe6f0}#daftar li:nth-child(3){background:#f4c08a}
+.konfeti{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:jatuh 1.6s ease-in forwards}
+@keyframes balik{from{transform:rotateX(90deg)}}
+@keyframes jatuh{to{transform:translateY(105vh) rotate(600deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.konfeti{display:none}}
